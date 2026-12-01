@@ -28,5 +28,25 @@ const AVAILABLE_DECKS = [
     title: "Spelling Bee Grade 2A - Part 3 & 4",
     words:
     "iron, island, jellyfish, knight, know-how, ladybird, lighthouse, lonely, maple, meter, middle, mole, narrow, offer, onion, period, plain, powerful, pretend, pride, recess, record, result, rude, season, settle, share, speech, steak, steel, Stone Age, strawberry, success, sundown, sunlit, sunrise, supper, telephone, thirsty, thread, toilet, total, trash, value, vote, wasp, wildcat, willow, yourself, youth"
+  },
+  {
+    title: "Spelling Bee Grade 3A - Part 1 & 2",
+    words:
+      "account, addition, announce, approach, apron, arrest, attack, avocado, bagpipe, bamboo, basement, beagle, behold, billboard, bookcase, brief, broad, buttermilk, capitalize, catnip, cease, chapter, charm, churn, clever, colony, combine, comfortable, compare, complete, condition, consent, construct, content, couple, crater, creature, delight, depend, display, electric, entrap, everybody, explode, familiar, favorite, feature, freedom, funnel, grace"
+  },
+  {
+    title: "Spelling Bee Grade 3A - Part 3 & 4",
+    words:
+      "grunt, hobby, hospital, human, improve, include, invite, jacket, knock, latter, leaning, library, lobster, locate, locket, madness, matching, model, needle, owe, panther, perfect, plastic, pour, prison, quest, range, rank, recall, remind, scale, scrapbook, shiny, solid, spruce, stray, tender, terror, thunder, tower, twine, twirl, unto, upper, upset, upstairs, vanish, westward, worth, written"
+  },
+  {
+    title: "Spelling Bee Grade 3B - Part 1 & 2",
+    words:
+      "absolute, actual, adopt, amiss, anew, applesauce, astray, awful, bloodhound, capture, carefree, clump, cobweb, concern, conduct, course, crystal, egret, farther, fiber, fortune, fountain, gentle, glory, godfather, greenhouse, handsome, hollow, honest, joined, kingdom, liberty, limit, location, loose, magnet, meaning, metal, midnight, mink, mistreat, misuse, moral, motion, murder, noble, observe, occur, odor, oneself"
+  },
+  {
+    title: "Spelling Bee Grade 3B - Part 3 & 4",
+    words:
+      "operate, oriole, otherwise, pause, perfume, pollute, powder, prefer, prevent, private, proper, provide, recent, reduce, regular, royal, rumble, sailor, scatter, scent, seize, servant, shoplift, silkworm, skyrocket, snowstorm, sputter, steady, straight, sturdy, style, surface, sweat, tangle, task, tease, temple, thief, thigh, tour, twice, union, usual, vapor, volume, wander, wealth, whenever, wound, zigzag"
   }
 ];
