@@ -9,9 +9,11 @@ A simple vocabulary practice web application that can run directly from your fil
 - Interactive interface
 - Web-based vocabulary practice
 - Speech synthesis for pronunciation
-- Import words manually or from pre-made decks
-- Spelling check integration
-- Works offline as a PWA (Progressive Web App)
+- Sound effects for correct and wrong answers
+- Tracks the words you haven't memorized so you can practice them again
+- Pick a built-in deck, type your own words, or import a JSON file or URL
+- Spelling check for your own words (online, via LanguageTool)
+- Works offline as a PWA (Progressive Web App) when served over HTTP(S)
 
 ## Quick Start (No Server Required)
 
@@ -21,9 +23,9 @@ Simply open `public/index.html` in your web browser:
 2. Double-click `index.html` to open it in your browser
 3. Start practicing vocabulary!
 
-## Adding Custom Decks
+## Adding Built-in Decks
 
-To add your own vocabulary decks:
+To add a deck that ships with the app:
 
 1. Open `public/decks.js`
 2. Add a new deck to the `AVAILABLE_DECKS` array:
@@ -78,6 +80,10 @@ npm start
 
 The application will be available at `http://localhost:3000`
 
+## Releasing a New Version
+
+Change `APP_VERSION` in `public/version.js`. The cache-busting URLs, the service worker cache name and the version shown in the app all follow it.
+
 ## Project Structure
 
 ```
@@ -85,12 +91,15 @@ buzy-bee/
 ├── public/                    # All app files (can run standalone)
 │   ├── index.html            # Main HTML file
 │   ├── app.js                # Application logic
+│   ├── decks.js              # Built-in decks
+│   ├── dialog.js             # Alert and confirm dialogs
 │   ├── style.css             # Styles
+│   ├── version.js            # App version number
 │   ├── sw.js                 # Service worker for PWA
-│   ├── sample-animals.json   # Sample deck
-│   ├── spelling-bee-1.json   # Spelling bee deck
+│   ├── manifest.json         # PWA manifest
 │   └── assets/               # Icons and images
 ├── decks/                    # Original deck files (optional)
+├── tools/gen-audio.py        # Word audio generator (output not used by the app yet)
 ├── server.js                 # Express server (optional)
 ├── package.json              # Project dependencies
 └── README.md                 # Project documentation
@@ -98,13 +107,13 @@ buzy-bee/
 
 ## Available Decks
 
-- **Sample Animals**: Basic animal vocabulary
-- **Spelling Bee 1st**: First grade spelling bee words
+Sample animals and Spelling Bee lists by grade. See `public/decks.js` for the current set.
 
 ## Technologies
 
 - Pure JavaScript (Vanilla JS)
 - Web Speech API for pronunciation
+- Web Audio API for sound effects
 - LocalStorage for data persistence
 - Service Worker for offline support
 - Optional: Node.js + Express.js 5.2.1
