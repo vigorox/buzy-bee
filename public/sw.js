@@ -8,6 +8,7 @@ const urlsToCache = [
   './',
   './index.html',
   './style.css',
+  './vue.global.prod.js',
   './app.js',
   './dialog.js',
   './decks.js',

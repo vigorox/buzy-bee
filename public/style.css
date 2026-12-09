@@ -55,6 +55,9 @@ body {
   max-width: 620px;
 }
 
+/* Hide the raw template until Vue has mounted */
+[v-cloak] { display: none; }
+
 /* ===== Layout helpers ===== */
 .flex-row,
 .flex-row-no-res {

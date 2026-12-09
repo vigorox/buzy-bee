@@ -90,7 +90,8 @@ Change `APP_VERSION` in `public/version.js`. The cache-busting URLs, the service
 buzy-bee/
 ├── public/                    # All app files (can run standalone)
 │   ├── index.html            # Main HTML file
-│   ├── app.js                # Application logic
+│   ├── app.js                # Application logic (Vue app)
+│   ├── vue.global.prod.js    # Vue 3.5.47, loaded as is (no build step)
 │   ├── decks.js              # Built-in decks
 │   ├── dialog.js             # Alert and confirm dialogs
 │   ├── style.css             # Styles
@@ -111,7 +112,7 @@ Sample animals and Spelling Bee lists by grade. See `public/decks.js` for the cu
 
 ## Technologies
 
-- Pure JavaScript (Vanilla JS)
+- Vue 3 (global build, no compile step; the template is in `public/index.html`)
 - Web Speech API for pronunciation
 - Web Audio API for sound effects
 - LocalStorage for data persistence

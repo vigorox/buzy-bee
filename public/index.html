@@ -55,25 +55,24 @@
       document.write(
         `<link rel="stylesheet" href="style.css?v=${APP_VERSION}" />`
       );
+      document.write(`<script src="vue.global.prod.js?v=${APP_VERSION}"><\/script>`);
       document.write(`<script src="dialog.js?v=${APP_VERSION}"><\/script>`);
       document.write(`<script src="decks.js?v=${APP_VERSION}"><\/script>`);
     </script>
   </head>
   <body>
-    <div class="container">
+    <!-- Vue template. Keep this in-DOM: no self-closing non-void tags. -->
+    <div class="container" id="app" v-cloak>
       <!-- Main Page -->
-      <div id="mainPage" class="page active">
+      <div id="mainPage" class="page" :class="{ active: page === 'main' }">
         <h1 class="app-header">
           <img src="assets/icon/buzy-bee.svg" alt="buzybee Icon" />
           <span class="brand">
-            <span class="brand-name"
-              ><span class="brand-a">BuzyBee</span>
-              <span class="brand-b">Spell</span></span
-            >
-            <span class="brand-tagline"
-              >Listen, spell, and buzz along!
-              <span class="app-version" id="appVersion"></span
-            ></span>
+            <span class="brand-name"><span class="brand-a">BuzyBee</span> <span class="brand-b">Spell</span></span>
+            <span class="brand-tagline">
+              Listen, spell, and buzz along!
+              <span class="app-version">v{{ appVersion }}</span>
+            </span>
           </span>
         </h1>
 
@@ -81,91 +80,113 @@
         <div class="section-card" id="wordListSection">
           <h2>📚 Vocabulary</h2>
           <div class="deck-picker">
-            <select id="deckSelect">
-              <option value="">Loading decks...</option>
+            <select id="deckSelect" v-model="selectedDeck">
+              <option value="">
+                {{ availableDecks.length ? "-- Select a deck --" : "No decks available" }}
+              </option>
+              <option v-for="(deck, index) in availableDecks" :key="index" :value="String(index)">
+                {{ deckLabel(deck) }}
+              </option>
             </select>
-            <button id="loadDeckBtn" class="secondary-btn">Load</button>
+            <button
+              id="loadDeckBtn"
+              class="secondary-btn"
+              :disabled="!availableDecks.length"
+              @click="loadSelectedDeck"
+            >
+              Load
+            </button>
           </div>
           <div class="current-deck">
-            <span class="current-deck-name" id="currentDeckName">Custom list</span>
-            <span class="current-deck-count"><span id="wordCount">0</span> words</span>
+            <span
+              class="current-deck-name"
+              :class="{ custom: !currentDeck }"
+              :title="currentDeck || ''"
+              >{{ currentDeck || "Custom list" }}</span
+            >
+            <span class="current-deck-count">{{ vocabulary.length }} words</span>
           </div>
-          <div id="wordList" class="word-list"></div>
-          <div id="emptyState">
+          <div id="wordList" class="word-list" v-show="vocabulary.length">
+            <span v-for="(word, index) in vocabulary" :key="index" class="word-tag">{{ word }}</span>
+          </div>
+          <div id="emptyState" v-show="!vocabulary.length">
             <p>📚 No vocabulary yet</p>
             <p>Pick a deck above or click "Import" to add words</p>
           </div>
           <div class="vocab-actions">
-            <button id="openImportBtn" class="secondary-btn">📥 Import</button>
-            <button id="startBtn" class="primary-btn">🚀 Start Game</button>
+            <button id="openImportBtn" class="secondary-btn" @click="importOpen = true">
+              📥 Import
+            </button>
+            <button id="startBtn" class="primary-btn" v-show="vocabulary.length" @click="startGame">
+              🚀 Start Game
+            </button>
           </div>
         </div>
 
         <!-- Section 3: Unmemorized Words -->
-        <div class="section-card hidden" id="unmemorizedSection">
+        <div class="section-card" id="unmemorizedSection" v-show="unmemorizedWords.length">
           <div class="section-header">
-            <h2>
-              ❌ Unmemorized Words (<span id="unmemorizedCount">0</span> words)
-            </h2>
+            <h2>❌ Unmemorized Words ({{ unmemorizedWords.length }} words)</h2>
           </div>
-          <div id="unmemorizedList" class="word-list"></div>
+          <div id="unmemorizedList" class="word-list">
+            <span v-for="word in unmemorizedWords" :key="word" class="word-tag miss">{{ word }}</span>
+          </div>
           <div class="flex-row mv-10">
-            <button
-              id="practiceUnmemorizedBtn"
-              class="primary-btn btn-auto-small"
-            >
+            <button id="practiceUnmemorizedBtn" class="primary-btn btn-auto-small" @click="practiceUnmemorized">
               📖 Practice
             </button>
-            <button
-              id="viewUnmemorizedBtn"
-              class="secondary-btn btn-auto-small"
-            >
+            <button id="viewUnmemorizedBtn" class="secondary-btn btn-auto-small" @click="showPage('unmemorized')">
               📋 View All
             </button>
           </div>
         </div>
 
         <!-- Section 4: Game Settings -->
-        <div class="section-card hidden" id="settingsSection">
+        <div class="section-card" id="settingsSection" v-show="vocabulary.length">
           <h2>⚙️ Game Settings</h2>
 
           <div class="setting-item">
             <label>
-              <input type="checkbox" id="randomizeCheckbox" checked />
+              <input type="checkbox" id="randomizeCheckbox" v-model="settings.randomize" />
               Randomize order
             </label>
           </div>
 
           <div class="setting-item">
             <label for="pronounceCount">Pronunciation times:</label>
-            <select id="pronounceCount">
-              <option value="1">1 time</option>
-              <option value="2" selected>2 times</option>
-              <option value="3">3 times</option>
-              <option value="4">4 times</option>
-              <option value="5">5 times</option>
+            <select id="pronounceCount" v-model="settings.pronounceCount">
+              <option :value="1">1 time</option>
+              <option :value="2">2 times</option>
+              <option :value="3">3 times</option>
+              <option :value="4">4 times</option>
+              <option :value="5">5 times</option>
             </select>
           </div>
 
           <div class="setting-item">
             <label for="pronounceInterval">Pronunciation interval:</label>
-            <select id="pronounceInterval">
-              <option value="1500">Slow</option>
-              <option value="800" selected>Medium</option>
-              <option value="100">Fast</option>
+            <select id="pronounceInterval" v-model="settings.pronounceInterval">
+              <option :value="1500">Slow</option>
+              <option :value="800">Medium</option>
+              <option :value="100">Fast</option>
             </select>
           </div>
 
           <div class="setting-item">
             <label for="voiceSelect">Voice:</label>
             <div class="deck-picker">
-              <select id="voiceSelect">
-                <option value="">Loading voices...</option>
+              <select id="voiceSelect" v-model="voiceIndex" @change="handleVoiceChange($event.target.value)">
+                <option value="">
+                  {{ voiceOptions.length ? "Default voice" : "No English voices available" }}
+                </option>
+                <option v-for="(label, index) in voiceOptions" :key="index" :value="String(index)">
+                  {{ label }}
+                </option>
               </select>
-              <button id="testVoiceBtn" class="secondary-btn">🔊 Test</button>
+              <button id="testVoiceBtn" class="secondary-btn" @click="testVoice">🔊 Test</button>
             </div>
-            <p id="voiceMissing" class="voice-hint" hidden></p>
-            <p id="voiceHint" class="voice-hint" hidden>
+            <p id="voiceMissing" class="voice-hint" v-if="voiceMissingText">{{ voiceMissingText }}</p>
+            <p id="voiceHint" class="voice-hint" v-if="suggestEdge">
               💡 Tip: use Microsoft Edge for Natural voices
             </p>
           </div>
@@ -173,7 +194,7 @@
       </div>
 
       <!-- Import Modal -->
-      <div id="importModal" class="modal">
+      <div id="importModal" class="modal" :class="{ show: importOpen }">
         <div class="modal-content import-modal-content">
           <h2 class="import-modal-heading">📥 Import Vocabulary</h2>
 
@@ -184,15 +205,18 @@
             <input
               type="text"
               id="manualTitle"
+              ref="manualTitle"
+              v-model="manualTitle"
               placeholder="Title (required), e.g. Unit 3 words"
               maxlength="60"
             />
             <textarea
               id="manualInput"
+              v-model="manualInput"
               placeholder="apple, banana, cat, dog..."
               rows="5"
             ></textarea>
-            <button id="addWordsBtn" class="primary-btn btn-margin-top">
+            <button id="addWordsBtn" class="primary-btn btn-margin-top" @click="addManualWords">
               Save Words
             </button>
           </div>
@@ -204,7 +228,9 @@
             <input
               type="file"
               id="fileInput"
+              ref="fileInput"
               accept=".json,application/json"
+              @change="handleFileUpload"
             />
           </div>
 
@@ -215,26 +241,30 @@
             <input
               type="url"
               id="urlInput"
+              v-model="importUrl"
               placeholder="https://example.com/deck.json"
+              @keypress.enter="importFromUrl"
             />
-            <button id="importUrlBtn" class="primary-btn btn-margin-top">
-              Import from URL
+            <button id="importUrlBtn" class="primary-btn btn-margin-top" :disabled="importing" @click="importFromUrl">
+              {{ importing ? "Importing..." : "Import from URL" }}
             </button>
           </div>
 
-          <button id="closeImportBtn" class="secondary-btn btn-full-width">
+          <button id="closeImportBtn" class="secondary-btn btn-full-width" @click="closeImportModal">
             Close
           </button>
         </div>
       </div>
 
       <!-- Game Page -->
-      <div id="gamePage" class="page">
+      <div id="gamePage" class="page" :class="{ active: page === 'game' }">
         <div class="game-header">
           <h1>
             <img
               id="gameBee"
-              src="assets/icon/buzy-bee.svg"
+              :key="beeKey"
+              :src="beeImage"
+              :class="beeMood === 'normal' ? '' : 'bee-' + beeMood"
               alt="BuzyBee Spell"
               style="
                 width: 64px;
@@ -245,48 +275,46 @@
             />
             Practice
           </h1>
-          <button id="exitGameBtn" class="secondary-btn btn-auto-small">
+          <button id="exitGameBtn" class="secondary-btn btn-auto-small" @click="exitGame">
             ❌ Exit
           </button>
         </div>
 
         <div class="progress">
-          <p>
-            Word <span id="currentWord">1</span> of
-            <span id="totalWords">0</span>
-          </p>
+          <p>Word {{ currentIndex + 1 }} of {{ gameWords.length }}</p>
         </div>
 
-        <div id="pronunciationPhase" class="phase">
+        <div id="pronunciationPhase" class="phase" v-show="phase === 'listen'">
           <div class="pronunciation-info">
             <p>🔊 Listening...</p>
-            <p class="repeat-count">
-              Repeat <span id="currentRepeat">1</span> of
-              <span id="totalRepeats">2</span>
-            </p>
+            <p class="repeat-count">Repeat {{ repeatNumber }} of {{ settings.pronounceCount }}</p>
           </div>
-          <button id="skipBtn" class="secondary-btn">Skip Remaining</button>
+          <button id="skipBtn" class="secondary-btn" @click="skipPronunciation">Skip Remaining</button>
         </div>
 
-        <div id="answerPhase" class="phase hidden">
+        <div id="answerPhase" class="phase" v-show="phase === 'answer'">
           <p class="prompt">Type what you heard:</p>
 
           <div class="flex-row-no-res mv-10">
+            <!-- not v-model: it waits for IME composition (Android keyboards) to end -->
             <input
               type="text"
               id="answerInput"
+              :value="answer"
+              @input="answer = $event.target.value"
+              @keypress.enter="submitAnswer"
               placeholder="Enter the word..."
               autocorrect="off"
               autocapitalize="none"
               autocomplete="off"
               spellcheck="false"
             />
-            <button id="okBtn" class="primary-btn">OK</button>
+            <button id="okBtn" class="primary-btn" @click="submitAnswer">OK</button>
           </div>
 
           <div class="answer-buttons"></div>
           <div class="repeat-button-container">
-            <button id="repeatBtn" class="secondary-btn btn-full-width">
+            <button id="repeatBtn" class="secondary-btn btn-full-width" @click="pronounce(currentWord)">
               🔊 Repeat
             </button>
           </div>
@@ -295,82 +323,119 @@
 
           <h2>OR</h2>
           <div class="flex-row mv-10">
-            <button id="knowBtn" class="success-btn">I Know It!</button>
-            <button id="dontKnowBtn" class="warn-btn">I Don't Know!</button>
+            <button id="knowBtn" class="success-btn" @click="markAsKnown">I Know It!</button>
+            <button id="dontKnowBtn" class="warn-btn" @click="markAsDontKnow">I Don't Know!</button>
           </div>
         </div>
       </div>
 
       <!-- Feedback Modal -->
-      <div id="feedbackModal" class="modal">
+      <div id="feedbackModal" class="modal" :class="{ show: feedback.open }">
         <div class="modal-content">
-          <div class="feedback-message" id="feedbackMessage"></div>
-          <div id="feedbackButtons" class="feedback-buttons">
-            <button id="feedbackOkBtn" class="primary-btn">OK</button>
+          <div
+            class="feedback-message"
+            id="feedbackMessage"
+            :class="feedback.correct ? 'correct' : 'incorrect'"
+            >{{ feedback.message }}</div
+          >
+          <div id="feedbackButtons" class="feedback-buttons" v-show="!feedback.withWrong">
+            <button id="feedbackOkBtn" class="primary-btn" @click="closeFeedback">OK</button>
           </div>
-          <div id="feedbackButtonsWithWrong" class="feedback-buttons hidden">
-            <button id="feedbackWrongBtn" class="warn-btn">
+          <div id="feedbackButtonsWithWrong" class="feedback-buttons" v-show="feedback.withWrong">
+            <button id="feedbackWrongBtn" class="warn-btn" @click="markFeedbackAsWrong">
               I Got It Wrong!
             </button>
-            <button id="feedbackOkBtn2" class="primary-btn">OK</button>
+            <button id="feedbackOkBtn2" class="primary-btn" @click="confirmKnown">OK</button>
           </div>
         </div>
       </div>
 
       <!-- Spelling Warning Modal -->
-      <div id="spellingModal" class="modal">
+      <div id="spellingModal" class="modal" :class="{ show: spellingOpen }">
         <div class="modal-content">
           <h2 class="spelling-warning-heading">⚠️ Spelling Check Warning</h2>
           <p class="spelling-text">
             The following words may have spelling issues:
           </p>
-          <div id="suspiciousWords"></div>
+          <div id="suspiciousWords">
+            <div v-for="item in suspicious" :key="item.word" style="margin-bottom: 12px">
+              <strong style="color: #dc2626">{{ item.word }}</strong> - {{ item.issues.join(", ") }}
+              <div v-if="item.suggestions.length" style="color: #10b981; font-size: 0.9em; margin-top: 4px">
+                Suggestions: {{ item.suggestions.join(", ") }}
+              </div>
+            </div>
+          </div>
           <p class="spelling-proceed-text">Do you want to proceed anyway?</p>
           <div class="flex-row mv-10">
-            <button id="spellingCancelBtn" class="secondary-btn">Cancel</button>
-            <button id="spellingProceedBtn" class="primary-btn">Proceed</button>
+            <button id="spellingCancelBtn" class="secondary-btn" @click="spellingOpen = false">Cancel</button>
+            <button id="spellingProceedBtn" class="primary-btn" @click="proceedWithSpelling">Proceed</button>
           </div>
         </div>
       </div>
 
       <!-- Unmemorized Words Page -->
-      <div id="unmemorizedPage" class="page">
+      <div id="unmemorizedPage" class="page" :class="{ active: page === 'unmemorized' }">
         <h1>❌ Unmemorized Words</h1>
-        <p class="unmemorized-total" id="unmemorizedPageCount"></p>
+        <p class="unmemorized-total">
+          {{ unmemorizedWords.length }} {{ unmemorizedWords.length === 1 ? "word" : "words" }}
+        </p>
 
         <div class="flex-row mv-10">
-          <button id="exportCsvBtn" class="secondary-btn btn-full-width">
+          <button id="exportCsvBtn" class="secondary-btn btn-full-width" @click="exportUnmemorizedCsv">
             📤 Export CSV
           </button>
-          <button id="deleteAllUnmemorizedBtn" class="warn-btn btn-full-width">
+          <button id="deleteAllUnmemorizedBtn" class="warn-btn btn-full-width" @click="deleteAllUnmemorized">
             🗑️ Delete All
           </button>
         </div>
 
-        <div id="unmemorizedTable" class="unmemorized-table"></div>
+        <div id="unmemorizedTable" class="unmemorized-table">
+          <p v-if="!unmemorizedWords.length" class="no-mistakes">No unmemorized words 🎉</p>
+          <div v-for="word in unmemorizedWords" :key="word" class="result-item incorrect">
+            <span class="result-word">{{ word }}</span>
+            <div class="unmemorized-actions">
+              <button class="btn-auto-small" :aria-label="'Pronounce ' + word" @click="pronounce(word)">
+                🔊
+              </button>
+              <button class="btn-auto-small" :aria-label="'Delete ' + word" @click="deleteWithUndo(word)">
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
 
-        <button id="unmemorizedBackBtn" class="primary-btn">
+        <button id="unmemorizedBackBtn" class="primary-btn" @click="showPage('main')">
           Back to Main Page
         </button>
       </div>
 
       <!-- Result Page -->
-      <div id="resultPage" class="page">
+      <div id="resultPage" class="page" :class="{ active: page === 'result' }">
         <h1>🎉 Results</h1>
 
         <div class="result-summary">
-          <p class="score">
-            <span id="correctCount">0</span>/<span id="totalCount">0</span>
-          </p>
-          <p class="message" id="resultMessage"></p>
+          <p class="score">{{ correctCount }}/{{ results.length }}</p>
+          <p class="message" id="resultMessage">{{ resultMessage }}</p>
         </div>
 
         <div class="result-details">
           <h3>Words to review:</h3>
-          <div id="resultList"></div>
+          <div id="resultList">
+            <p v-if="!wrongResults.length" class="no-mistakes">No mistakes 🎉</p>
+            <div v-for="(result, index) in wrongResults" :key="index" class="result-item incorrect">
+              <span class="result-word">{{ result.word }}</span>
+              <span class="result-status">✗ {{ result.answer || "(no answer)" }}</span>
+            </div>
+          </div>
         </div>
 
-        <button id="backBtn" class="primary-btn">Back to Main Page</button>
+        <button id="backBtn" class="primary-btn" @click="backToMain">Back to Main Page</button>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="toast" :class="{ show: toast.show, 'has-action': toast.action }" role="status">
+        <span>{{ toast.message }}</span>
+        <button v-if="toast.action" @click="runToastAction">{{ toast.action.label }}</button>
       </div>
     </div>
 
