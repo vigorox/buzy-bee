@@ -66,6 +66,11 @@ body {
   align-items: center;
 }
 
+/* Buttons in a row share its width equally (their own classes size them differently) */
+/* No side padding: flex doesn't scale padding, so ratios like 2:1 would come out wrong */
+.flex-row > button { flex: 1; padding-left: 0; padding-right: 0; }
+.flex-row > .grow-2 { flex: 2; }
+
 @media (max-width: 480px) {
   .flex-row {
     flex-direction: column;
@@ -695,6 +700,8 @@ hr {
 
 #customDialog { z-index: 1001; }
 #customDialog .modal-content { max-width: 400px; }
+#customDialog button { padding-left: 0; padding-right: 0; }
+#customDialog .secondary-btn { flex: 2; } /* Cancel: twice as wide as OK */
 #customDialog h2 { color: var(--ink); }
 #customDialog p { color: var(--ink-soft); }
 

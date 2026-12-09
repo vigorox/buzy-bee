@@ -90,7 +90,8 @@ Change `APP_VERSION` in `public/version.js`. The cache-busting URLs, the service
 buzy-bee/
 ├── public/                    # All app files (can run standalone)
 │   ├── index.html            # Main HTML file
-│   ├── app.js                # Application logic (Vue app)
+│   ├── app.js                # Shared state; mounts the Vue app
+│   ├── js/                   # Features: voice, sounds, spelling, import, game, unmemorized
 │   ├── vue.global.prod.js    # Vue 3.5.47, loaded as is (no build step)
 │   ├── decks.js              # Built-in decks
 │   ├── dialog.js             # Alert and confirm dialogs

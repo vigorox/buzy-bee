@@ -381,10 +381,10 @@
         </p>
 
         <div class="flex-row mv-10">
-          <button id="exportCsvBtn" class="secondary-btn btn-full-width" @click="exportUnmemorizedCsv">
+          <button id="exportCsvBtn" class="secondary-btn grow-2" @click="exportUnmemorizedCsv">
             📤 Export CSV
           </button>
-          <button id="deleteAllUnmemorizedBtn" class="warn-btn btn-full-width" @click="deleteAllUnmemorized">
+          <button id="deleteAllUnmemorizedBtn" class="warn-btn" @click="deleteAllUnmemorized">
             🗑️ Delete All
           </button>
         </div>
@@ -441,7 +441,18 @@
 
     <!-- 使用版本号加载 app.js -->
     <script>
-      document.write(`<script src="app.js?v=${APP_VERSION}"><\/script>`);
+      // Plain scripts sharing one global scope; app.js must stay last
+      [
+        "js/voice.js",
+        "js/sounds.js",
+        "js/spelling.js",
+        "js/import.js",
+        "js/game.js",
+        "js/unmemorized.js",
+        "app.js",
+      ].forEach((file) =>
+        document.write(`<script src="${file}?v=${APP_VERSION}"><\/script>`)
+      );
     </script>
 
     <script>
