@@ -1,6 +1,8 @@
 // State management
 let vocabulary = [];
 let currentWordIndex = 0;
+let gameWords = []; // words of the running game, in play order (vocabulary stays as loaded)
+let practicingUnmemorized = false; // that practice never removes words from the list
 let results = [];
 let gameActive = false; // false once the game is exited/finished, so late timers/speech callbacks do nothing
 let pronounceTimer = null;
@@ -42,7 +44,15 @@ const unmemorizedCount = document.getElementById("unmemorizedCount");
 const practiceUnmemorizedBtn = document.getElementById(
   "practiceUnmemorizedBtn",
 );
-const clearUnmemorizedBtn = document.getElementById("clearUnmemorizedBtn");
+const viewUnmemorizedBtn = document.getElementById("viewUnmemorizedBtn");
+const unmemorizedPage = document.getElementById("unmemorizedPage");
+const unmemorizedPageCount = document.getElementById("unmemorizedPageCount");
+const unmemorizedTable = document.getElementById("unmemorizedTable");
+const exportCsvBtn = document.getElementById("exportCsvBtn");
+const deleteAllUnmemorizedBtn = document.getElementById(
+  "deleteAllUnmemorizedBtn",
+);
+const unmemorizedBackBtn = document.getElementById("unmemorizedBackBtn");
 
 const randomizeCheckbox = document.getElementById("randomizeCheckbox");
 const pronounceCountSelect = document.getElementById("pronounceCount");
@@ -126,7 +136,10 @@ spellingCancelBtn.addEventListener("click", cancelSpelling);
 spellingProceedBtn.addEventListener("click", proceedWithSpelling);
 backBtn.addEventListener("click", backToMain);
 practiceUnmemorizedBtn.addEventListener("click", practiceUnmemorized);
-clearUnmemorizedBtn.addEventListener("click", clearUnmemorized);
+viewUnmemorizedBtn.addEventListener("click", () => showPage("unmemorized"));
+unmemorizedBackBtn.addEventListener("click", () => showPage("main"));
+deleteAllUnmemorizedBtn.addEventListener("click", deleteAllUnmemorized);
+exportCsvBtn.addEventListener("click", exportUnmemorizedCsv);
 voiceSelect.addEventListener("change", handleVoiceChange);
 testVoiceBtn.addEventListener("click", testVoice);
 answerInput.addEventListener("keypress", (e) => {
@@ -249,6 +262,8 @@ function renderCurrentDeck() {
 
 // Display unmemorized words
 function displayUnmemorized() {
+  renderUnmemorizedTable();
+
   if (unmemorizedWords.length === 0) {
     unmemorizedSection.style.display = "none";
     return;
@@ -259,6 +274,92 @@ function displayUnmemorized() {
   unmemorizedList.innerHTML = unmemorizedWords
     .map((word) => `<span class="word-tag miss">${word}</span>`)
     .join("");
+}
+
+// "View All" page: one row per unmemorized word, each with a delete button
+function renderUnmemorizedTable() {
+  const total = unmemorizedWords.length;
+  unmemorizedPageCount.textContent = `${total} ${total === 1 ? "word" : "words"}`;
+  unmemorizedTable.textContent = "";
+
+  if (unmemorizedWords.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "no-mistakes";
+    empty.textContent = "No unmemorized words 🎉";
+    unmemorizedTable.appendChild(empty);
+    return;
+  }
+
+  unmemorizedWords.forEach((word) => {
+    const row = document.createElement("div");
+    row.className = "result-item incorrect";
+
+    const label = document.createElement("span");
+    label.className = "result-word";
+    label.textContent = word;
+
+    const button = document.createElement("button");
+    button.className = "btn-auto-small";
+    button.textContent = "✕";
+    button.setAttribute("aria-label", `Delete ${word}`);
+    button.addEventListener("click", () => deleteWithUndo(word));
+
+    const speakButton = document.createElement("button");
+    speakButton.className = "btn-auto-small";
+    speakButton.textContent = "🔊";
+    speakButton.setAttribute("aria-label", `Pronounce ${word}`);
+    speakButton.addEventListener("click", () => speakWord(word));
+
+    const actions = document.createElement("div");
+    actions.className = "unmemorized-actions";
+    actions.append(speakButton, button);
+
+    row.append(label, actions);
+    unmemorizedTable.appendChild(row);
+  });
+}
+
+// Delete at once (no confirm); the toast offers to put the word back where it was
+function deleteWithUndo(word) {
+  const index = unmemorizedWords.indexOf(word);
+  removeFromUnmemorized(word);
+  showToast(`Deleted "${word}"`, 2000, {
+    label: "Undo",
+    onClick: () => {
+      unmemorizedWords.splice(index, 0, word);
+      saveUnmemorizedToLocalStorage();
+      displayUnmemorized();
+    },
+  });
+}
+
+// Download the unmemorized words as a one-column CSV file
+async function exportUnmemorizedCsv() {
+  if (unmemorizedWords.length === 0) {
+    await Dialog.alert("No unmemorized words to export!");
+    return;
+  }
+
+  const cell = (text) => {
+    // A leading = + - @ would be run as a formula by spreadsheet apps
+    const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  // The BOM makes Excel read the file as UTF-8
+  const csv = "﻿" + ["word", ...unmemorizedWords].map(cell).join("\r\n");
+
+  const url = URL.createObjectURL(
+    new Blob([csv], { type: "text/csv;charset=utf-8" }),
+  );
+  const today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD, local time
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `unmemorized-words-${today}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Revoking right away can cancel the download in some browsers
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // Open import modal
@@ -662,6 +763,11 @@ async function startGame() {
     return;
   }
 
+  practicingUnmemorized = false;
+  beginGame(vocabulary);
+}
+
+function beginGame(words) {
   // Get settings
   gameSettings.randomize = randomizeCheckbox.checked;
   gameSettings.pronounceCount = parseInt(pronounceCountSelect.value);
@@ -670,14 +776,8 @@ async function startGame() {
   // Save settings to localStorage
   saveSettingsToLocalStorage();
 
-  // Prepare word list
-  let gameWords = [...vocabulary];
-  if (gameSettings.randomize) {
-    gameWords = shuffle(gameWords);
-  }
-
   // Initialize game state
-  vocabulary = gameWords;
+  gameWords = gameSettings.randomize ? shuffle(words) : [...words];
   currentWordIndex = 0;
   results = [];
   gameActive = true;
@@ -689,11 +789,11 @@ async function startGame() {
 
 // Play current word
 function playCurrentWord() {
-  const word = vocabulary[currentWordIndex];
+  const word = gameWords[currentWordIndex];
 
   // Update UI
   currentWordSpan.textContent = currentWordIndex + 1;
-  totalWordsSpan.textContent = vocabulary.length;
+  totalWordsSpan.textContent = gameWords.length;
   totalRepeatsSpan.textContent = gameSettings.pronounceCount;
 
   // Show pronunciation phase
@@ -871,7 +971,7 @@ function skipPronunciation() {
 
 // Repeat pronunciation (from answer phase)
 function repeatPronunciation() {
-  speakWord(vocabulary[currentWordIndex]);
+  speakWord(gameWords[currentWordIndex]);
 }
 
 // Show answer phase
@@ -884,7 +984,7 @@ function showAnswerPhase() {
 // Submit answer
 function submitAnswer() {
   if (isAnswerLocked()) return;
-  const word = vocabulary[currentWordIndex];
+  const word = gameWords[currentWordIndex];
   const answer = answerInput.value.trim().toLowerCase();
   const isCorrect = answer === word.toLowerCase();
 
@@ -900,7 +1000,7 @@ function submitAnswer() {
     addToUnmemorized(word);
   } else {
     // Remove from unmemorized if correct
-    removeFromUnmemorized(word);
+    markMemorized(word);
   }
 
   // Show feedback
@@ -914,7 +1014,7 @@ function submitAnswer() {
 // Mark as known
 function markAsKnown() {
   if (isAnswerLocked()) return;
-  const word = vocabulary[currentWordIndex];
+  const word = gameWords[currentWordIndex];
 
   results.push({
     word: word,
@@ -924,7 +1024,7 @@ function markAsKnown() {
   });
 
   // Remove from unmemorized if known (will be re-added if user clicks "I Got It Wrong")
-  removeFromUnmemorized(word);
+  markMemorized(word);
 
   // Show the correct answer, pronounce, and show "I Got It Wrong" button
   showFeedback(word, true, true, true);
@@ -933,7 +1033,7 @@ function markAsKnown() {
 // Mark as don't know
 function markAsDontKnow() {
   if (isAnswerLocked()) return;
-  const word = vocabulary[currentWordIndex];
+  const word = gameWords[currentWordIndex];
 
   results.push({
     word: word,
@@ -991,7 +1091,7 @@ function showFeedback(message, isCorrect, pronounce, showWrongButton = false) {
   }
 
   const speak = () => {
-    if (pronounce) speakWord(vocabulary[currentWordIndex]);
+    if (pronounce) speakWord(gameWords[currentWordIndex]);
   };
 
   // After "I Know It" the result isn't final yet, so the sound waits for the button press.
@@ -1017,7 +1117,7 @@ function confirmKnown() {
 // Mark as wrong from feedback (user clicked "I Got It Wrong" after "I Know It")
 function markFeedbackAsWrong() {
   if (soundTimer) return;
-  const word = vocabulary[currentWordIndex];
+  const word = gameWords[currentWordIndex];
 
   // Find the last result for this word and update it
   const lastResult = results[results.length - 1];
@@ -1039,7 +1139,7 @@ function nextWord() {
   setBeeMood("normal");
   currentWordIndex++;
 
-  if (currentWordIndex >= vocabulary.length) {
+  if (currentWordIndex >= gameWords.length) {
     showResults();
   } else {
     playCurrentWord();
@@ -1113,8 +1213,12 @@ function showPage(page) {
   mainPage.classList.remove("active");
   gamePage.classList.remove("active");
   resultPage.classList.remove("active");
+  unmemorizedPage.classList.remove("active");
 
-  if (page === "main") {
+  if (page === "unmemorized") {
+    unmemorizedPage.classList.add("active");
+    window.scrollTo(0, 0);
+  } else if (page === "main") {
     mainPage.classList.add("active");
   } else if (page === "game") {
     gamePage.classList.add("active");
@@ -1143,6 +1247,11 @@ function addToUnmemorized(word) {
   }
 }
 
+// A word answered correctly in a normal game leaves the list
+function markMemorized(word) {
+  if (!practicingUnmemorized) removeFromUnmemorized(word);
+}
+
 function removeFromUnmemorized(word) {
   const lowerWord = word.toLowerCase();
   const index = unmemorizedWords.findIndex(
@@ -1161,49 +1270,26 @@ async function practiceUnmemorized() {
     return;
   }
 
-  // Use unmemorized words as vocabulary
-  vocabulary = [...unmemorizedWords];
-
-  // Get settings
-  gameSettings.randomize = randomizeCheckbox.checked;
-  gameSettings.pronounceCount = parseInt(pronounceCountSelect.value);
-  gameSettings.pronounceInterval = parseInt(pronounceIntervalSelect.value);
-
-  // Save settings to localStorage
-  saveSettingsToLocalStorage();
-
-  // Prepare word list
-  let gameWords = [...vocabulary];
-  if (gameSettings.randomize) {
-    gameWords = shuffle(gameWords);
-  }
-
-  // Initialize game state
-  vocabulary = gameWords;
-  currentWordIndex = 0;
-  results = [];
-  gameActive = true;
-
-  // Switch to game page
-  showPage("game");
-  playCurrentWord();
+  practicingUnmemorized = true;
+  beginGame(unmemorizedWords);
 }
 
-async function clearUnmemorized() {
+async function deleteAllUnmemorized() {
   if (unmemorizedWords.length === 0) {
-    await Dialog.alert("No unmemorized words to clear!");
+    await Dialog.alert("No unmemorized words to delete!");
     return;
   }
 
   if (
     await Dialog.confirm(
-      `Clear all ${unmemorizedWords.length} unmemorized words?`,
+      `Delete all ${unmemorizedWords.length} unmemorized words?`,
     )
   ) {
+    hideToast(); // a pending "Undo" no longer applies
     unmemorizedWords = [];
     saveUnmemorizedToLocalStorage();
     displayUnmemorized();
-    await Dialog.alert("Unmemorized words cleared!");
+    await Dialog.alert("Unmemorized words deleted!");
   }
 }
 
@@ -1395,9 +1481,16 @@ function handleVoiceChange() {
   localStorage.removeItem("selectedVoiceIndex"); // legacy key (index into an older list)
 }
 
-// Small toast message at the bottom of the screen
+// Small toast message at the bottom of the screen, optionally with one button
+// (action = { label, onClick })
 let toastTimer = null;
-function showToast(message, duration = 2200) {
+function hideToast() {
+  clearTimeout(toastTimer);
+  const toast = document.getElementById("toast");
+  if (toast) toast.classList.remove("show");
+}
+
+function showToast(message, duration = 2200, action = null) {
   let toast = document.getElementById("toast");
   if (!toast) {
     toast = document.createElement("div");
@@ -1406,11 +1499,23 @@ function showToast(message, duration = 2200) {
     toast.setAttribute("role", "status");
     document.body.appendChild(toast);
   }
-  toast.textContent = message;
+  const text = document.createElement("span");
+  text.textContent = message;
+  toast.replaceChildren(text);
+  if (action) {
+    const button = document.createElement("button");
+    button.textContent = action.label;
+    button.addEventListener("click", () => {
+      hideToast();
+      action.onClick();
+    });
+    toast.appendChild(button);
+  }
+  toast.classList.toggle("has-action", Boolean(action));
   void toast.offsetWidth; // restart the transition when shown repeatedly
   toast.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), duration);
+  toastTimer = setTimeout(hideToast, duration);
 }
 
 // Speak a random word from the list with the selected voice, then show which word it was

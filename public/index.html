@@ -116,8 +116,11 @@
             >
               📖 Practice
             </button>
-            <button id="clearUnmemorizedBtn" class="warn-btn btn-auto-small">
-              🗑️ Clear
+            <button
+              id="viewUnmemorizedBtn"
+              class="secondary-btn btn-auto-small"
+            >
+              📋 View All
             </button>
           </div>
         </div>
@@ -328,6 +331,27 @@
             <button id="spellingProceedBtn" class="primary-btn">Proceed</button>
           </div>
         </div>
+      </div>
+
+      <!-- Unmemorized Words Page -->
+      <div id="unmemorizedPage" class="page">
+        <h1>❌ Unmemorized Words</h1>
+        <p class="unmemorized-total" id="unmemorizedPageCount"></p>
+
+        <div class="flex-row mv-10">
+          <button id="exportCsvBtn" class="secondary-btn btn-full-width">
+            📤 Export CSV
+          </button>
+          <button id="deleteAllUnmemorizedBtn" class="warn-btn btn-full-width">
+            🗑️ Delete All
+          </button>
+        </div>
+
+        <div id="unmemorizedTable" class="unmemorized-table"></div>
+
+        <button id="unmemorizedBackBtn" class="primary-btn">
+          Back to Main Page
+        </button>
       </div>
 
       <!-- Result Page -->

@@ -10,7 +10,7 @@ A simple vocabulary practice web application that can run directly from your fil
 - Web-based vocabulary practice
 - Speech synthesis for pronunciation
 - Sound effects for correct and wrong answers
-- Tracks the words you haven't memorized so you can practice them again
+- Tracks the words you haven't memorized so you can practice, view, delete or export them (CSV)
 - Pick a built-in deck, type your own words, or import a JSON file or URL
 - Spelling check for your own words (online, via LanguageTool)
 - Works offline as a PWA (Progressive Web App) when served over HTTP(S)

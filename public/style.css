@@ -198,6 +198,19 @@ h3 {
   transform: translate(-50%, 0);
 }
 
+/* Toast with a button, e.g. "Undo" */
+.toast.has-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  padding-right: 10px;
+}
+.toast.has-action span { min-width: 0; overflow-wrap: anywhere; }
+.toast button { padding: 6px 16px; font-size: 0.9em; background: var(--honey); }
+.toast.show button { pointer-events: auto; }
+.toast:not(.show) button { visibility: hidden; transition: visibility 0s 0.2s; }
+
 /* ===== Section cards ===== */
 .section-card {
   background: white;
@@ -817,6 +830,13 @@ hr {
 
 .result-word { font-weight: 700; }
 .result-status { font-size: 0.9em; font-weight: 600; }
+
+/* ===== Unmemorized words page ===== */
+.unmemorized-total { text-align: center; font-weight: 700; color: var(--ink); }
+.unmemorized-table { margin: 18px 0 26px; }
+.unmemorized-table .result-item { gap: 12px; }
+.unmemorized-table .result-word { overflow-wrap: anywhere; min-width: 0; }
+.unmemorized-actions { display: flex; gap: 10px; flex-shrink: 0; }
 
 /* ===== Responsive ===== */
 @media (max-width: 480px) {
